@@ -2605,7 +2605,8 @@
   "LibErrors": {
     "upload": {
       "notSignedIn": "Você não está conectado.",
-      "accountUnresolved": "Não foi possível identificar sua conta."
+      "accountUnresolved": "Não foi possível identificar sua conta.",
+      "failed": "Falha no envio."
     },
     "media": {
       "noAttachment": "Esta mensagem não tem anexo.",
@@ -2998,7 +2999,12 @@
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
       "fetchFailed": "Falha ao buscar a mídia",
-      "notFound": "Mídia não encontrada"
+      "notFound": "Mídia não encontrada",
+      "uploadInvalid": "A solicitação de envio é inválida.",
+      "uploadType": "Este tipo de arquivo não é suportado aqui.",
+      "uploadSize": "Este arquivo é grande demais.",
+      "storageUnavailable": "O armazenamento de arquivos não está configurado corretamente.",
+      "deleteFailed": "Não foi possível excluir o arquivo."
     },
     "react": {
       "idEmojiRequired": "message_id e emoji são obrigatórios",

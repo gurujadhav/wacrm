@@ -2605,7 +2605,8 @@
   "LibErrors": {
     "upload": {
       "notSignedIn": "Not signed in.",
-      "accountUnresolved": "Could not resolve your account."
+      "accountUnresolved": "Could not resolve your account.",
+      "failed": "Upload failed."
     },
     "media": {
       "noAttachment": "This message has no attachment.",
@@ -2998,7 +2999,12 @@
     "media": {
       "idRequired": "Media ID is required",
       "fetchFailed": "Failed to fetch media",
-      "notFound": "Media not found"
+      "notFound": "Media not found",
+      "uploadInvalid": "Upload request is invalid.",
+      "uploadType": "This file type isn't supported here.",
+      "uploadSize": "This file is too large.",
+      "storageUnavailable": "File storage isn't set up correctly.",
+      "deleteFailed": "Could not delete the file."
     },
     "react": {
       "idEmojiRequired": "message_id and emoji are required",

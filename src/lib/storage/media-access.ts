@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { getT } from "@/lib/i18n/translate";
 import { parseMediaUrl, type MediaBucket, type MediaOwner } from "./media-ref";
+import { objectStore } from "./object-store";
 
 const t = getT("LibErrors");
 
@@ -30,12 +31,9 @@ export const adminMediaAccessDeps: MediaAccessDeps = {
     if (error || !data?.account_id) return null;
     return data.account_id as string;
   },
+  // Supabase Storage or Cloudflare R2, per STORAGE_PROVIDER.
   async signObject(bucket, path, ttlSeconds) {
-    const { data, error } = await supabaseAdmin()
-      .storage.from(bucket)
-      .createSignedUrl(path, ttlSeconds);
-    if (error || !data?.signedUrl) return null;
-    return data.signedUrl;
+    return objectStore().signGet(bucket, path, ttlSeconds);
   },
   now: () => Date.now(),
 };

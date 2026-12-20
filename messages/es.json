@@ -2605,7 +2605,8 @@
   "LibErrors": {
     "upload": {
       "notSignedIn": "No has iniciado sesión.",
-      "accountUnresolved": "No se pudo identificar tu cuenta."
+      "accountUnresolved": "No se pudo identificar tu cuenta.",
+      "failed": "La subida falló."
     },
     "media": {
       "noAttachment": "Este mensaje no tiene archivo adjunto.",
@@ -2998,7 +2999,12 @@
     "media": {
       "idRequired": "El ID del archivo multimedia es obligatorio",
       "fetchFailed": "Error al obtener el archivo multimedia",
-      "notFound": "Archivo multimedia no encontrado"
+      "notFound": "Archivo multimedia no encontrado",
+      "uploadInvalid": "La solicitud de subida no es válida.",
+      "uploadType": "Este tipo de archivo no se admite aquí.",
+      "uploadSize": "Este archivo es demasiado grande.",
+      "storageUnavailable": "El almacenamiento de archivos no está configurado correctamente.",
+      "deleteFailed": "No se pudo eliminar el archivo."
     },
     "react": {
       "idEmojiRequired": "message_id y emoji son obligatorios",

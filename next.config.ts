@@ -50,12 +50,14 @@ const SECURITY_HEADERS = [
       // tiny inline assets.
       "img-src 'self' data: blob: https:",
       // Outbound media previews (blob: from MediaRecorder + file picker)
-      // and Supabase public-bucket audio/video the inbox renders.
-      "media-src 'self' blob: https://*.supabase.co",
+      // and stored audio/video the inbox renders: signed URLs from
+      // Supabase Storage, or from Cloudflare R2 when STORAGE_PROVIDER=r2.
+      "media-src 'self' blob: https://*.supabase.co https://*.r2.cloudflarestorage.com",
       "font-src 'self' data:",
       // Supabase REST + realtime (WSS). All Meta API calls happen
       // server-side, so graph.facebook.com does not belong here.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+      // R2 (STORAGE_PROVIDER=r2): direct uploads and cached media reads.
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

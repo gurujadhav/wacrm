@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/client";
 import { getT } from "@/lib/i18n/translate";
 import { mediaProxyUrl, type MediaBucket } from "./media-ref";
+import type { UploadTicket } from "./upload-ticket";
 
 const t = getT("LibErrors");
 
 /**
- * Shared media-upload helper for Supabase Storage buckets that use the
+ * Shared media-upload helper for the media buckets (Supabase Storage or
+ * Cloudflare R2, see `object-store.ts`) that use the
  * account-scoped path convention introduced in migration 020
  * (`flow-media`) and reused by migration 023 (`chat-media`):
  *
@@ -86,66 +88,81 @@ export interface UploadAccountMediaResult {
   path: string;
 }
 
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+  return typeof body?.error === "string" && body.error ? body.error : fallback;
+}
+
 /**
- * Upload a file to an account-scoped Storage bucket. Throws with a
- * user-facing message on auth / account-resolution / upload failure —
- * callers surface it via a toast.
+ * Upload a file to a media bucket. Throws with a user-facing message on
+ * auth / validation / upload failure — callers surface it via a toast.
  *
- * Size validation is the caller's responsibility (limits can differ per
- * feature); `MEDIA_MAX_BYTES` is exported for the common case.
+ * The server (`POST /api/media/upload`) checks the file against the
+ * bucket's type and size rules, picks the object path, and says where
+ * the bytes go: Supabase Storage (uploaded here with the user's own
+ * session, so the bucket's RLS policies still apply) or a presigned
+ * Cloudflare R2 URL, depending on the deployment's `STORAGE_PROVIDER`.
+ *
+ * Size validation for the UX is still the caller's job (limits can
+ * differ per feature); `MEDIA_MAX_BYTES` is exported for the common case.
  */
 export async function uploadAccountMedia(
   bucket: MediaBucket,
   file: File,
 ): Promise<UploadAccountMediaResult> {
-  const supabase = createClient();
-
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser();
-  if (userErr || !user) {
-    throw new Error(t("upload.notSignedIn"));
-  }
-
-  // Resolve account_id so the path is account-scoped (matches the
-  // bucket's RLS write policy from migration 020/023). User-scoped
-  // paths would be rejected.
-  const { data: profile, error: profileErr } = await supabase
-    .from("profiles")
-    .select("account_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (profileErr || !profile?.account_id) {
-    throw new Error(t("upload.accountUnresolved"));
-  }
-
-  const path = buildMediaPath(profile.account_id as string, file.name);
-  const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-    contentType: file.type,
+  const ticketResponse = await fetch("/api/media/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      bucket,
+      fileName: file.name,
+      contentType: file.type,
+      size: file.size,
+    }),
   });
-  if (upErr) throw new Error(upErr.message);
+  if (ticketResponse.status === 401) throw new Error(t("upload.notSignedIn"));
+  if (!ticketResponse.ok) {
+    throw new Error(await errorMessage(ticketResponse, t("upload.failed")));
+  }
+  const ticket = (await ticketResponse.json()) as UploadTicket;
 
-  return { mediaUrl: mediaProxyUrl(bucket, path), path };
+  if (ticket.provider === "r2") {
+    const put = await fetch(ticket.uploadUrl, {
+      method: "PUT",
+      headers: ticket.headers,
+      body: file,
+    });
+    if (!put.ok) throw new Error(t("upload.failed"));
+  } else {
+    const supabase = createClient();
+    const { error: upErr } = await supabase.storage.from(bucket).upload(ticket.path, file, {
+      cacheControl: "3600",
+      // Avatar paths are per-user and timestamped; the old profile form
+      // uploaded them with upsert, so keep that.
+      upsert: bucket === "avatars",
+      contentType: file.type,
+    });
+    if (upErr) throw new Error(upErr.message);
+  }
+
+  return { mediaUrl: ticket.mediaUrl, path: ticket.path };
 }
 
 /**
  * Delete a previously-uploaded object. Used to GC media that was staged
  * (uploaded) but never sent — a cancelled draft or a failed Meta send —
- * so abandoned attachments don't accumulate in the bucket. The
- * DELETE is gated by the same account-scoped RLS policy as the upload,
- * so a caller can only remove objects under their own account folder.
+ * so abandoned attachments don't accumulate in the bucket. The server
+ * only removes objects under the caller's own account folder.
  *
  * Best-effort: callers fire-and-forget and swallow errors (a missed
  * delete is a storage nit, not something to surface to the user).
  */
 export async function deleteAccountMedia(
-  bucket: string,
+  bucket: MediaBucket,
   path: string,
 ): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase.storage.from(bucket).remove([path]);
-  if (error) throw new Error(error.message);
+  const response = await fetch(mediaProxyUrl(bucket, path), { method: "DELETE" });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(await errorMessage(response, t("upload.failed")));
+  }
 }

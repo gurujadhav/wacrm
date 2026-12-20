@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   apiKeyAccount: null as string | null,
   signed: [] as { bucket: string; path: string; ttl: number }[],
   signError: false,
+  removed: [] as { bucket: string; paths: string[] }[],
+  removeError: false,
 }))
 
 vi.mock('@/lib/auth/account', () => ({
@@ -59,6 +61,10 @@ vi.mock('@/lib/flows/admin-client', () => ({
     },
     storage: {
       from: (bucket: string) => ({
+        remove: async (paths: string[]) => {
+          h.removed.push({ bucket, paths })
+          return { error: h.removeError ? { message: 'boom' } : null }
+        },
         createSignedUrl: async (path: string, ttl: number) => {
           h.signed.push({ bucket, path, ttl })
           if (h.signError) return { data: null, error: { message: 'Object not found' } }
@@ -72,7 +78,7 @@ vi.mock('@/lib/flows/admin-client', () => ({
   }),
 }))
 
-import { GET } from './route'
+import { DELETE, GET } from './route'
 
 function call(bucket: string, path: string[], headers: Record<string, string> = {}) {
   const request = new Request(`http://localhost/api/media/${bucket}/${path.join('/')}`, { headers })
@@ -84,6 +90,8 @@ beforeEach(() => {
   h.apiKeyAccount = null
   h.signed = []
   h.signError = false
+  h.removed = []
+  h.removeError = false
 })
 
 describe('GET /api/media/[bucket]/[...path]', () => {
@@ -156,5 +164,45 @@ describe('GET /api/media/[bucket]/[...path]', () => {
     h.signError = true
     const res = await call('chat-media', [`account-${ACCOUNT}`, 'gone.jpg'])
     expect(res.status).toBe(404)
+  })
+})
+
+function del(bucket: string, path: string[]) {
+  const request = new Request(`http://localhost/api/media/${bucket}/${path.join('/')}`, {
+    method: 'DELETE',
+  })
+  return DELETE(request, { params: Promise.resolve({ bucket, path }) })
+}
+
+describe('DELETE /api/media/[bucket]/[...path]', () => {
+  it("removes the caller's own account media", async () => {
+    const res = await del('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'])
+    expect(res.status).toBe(204)
+    expect(h.removed).toEqual([{ bucket: 'chat-media', paths: [`account-${ACCOUNT}/1-a.jpg`] }])
+  })
+
+  it("lets a user remove their own avatar but not a teammate's", async () => {
+    expect((await del('avatars', [TEAMMATE, 'avatar-1.png'])).status).toBe(204)
+    expect((await del('avatars', [STRANGER, 'avatar-1.png'])).status).toBe(404)
+    expect(h.removed).toHaveLength(1)
+  })
+
+  it("refuses another account's media and traversal", async () => {
+    expect((await del('chat-media', [`account-${OTHER}`, '1-a.jpg'])).status).toBe(404)
+    expect((await del('chat-media', [`account-${ACCOUNT}`, '..', `account-${OTHER}`, 'x'])).status).toBe(404)
+    expect(h.removed).toHaveLength(0)
+  })
+
+  it('reports a storage failure', async () => {
+    h.removeError = true
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect((await del('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'])).status).toBe(502)
+    warn.mockRestore()
+  })
+
+  it('returns 401 without a session', async () => {
+    h.session = 'none'
+    expect((await del('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'])).status).toBe(401)
+    expect(h.removed).toHaveLength(0)
   })
 })
