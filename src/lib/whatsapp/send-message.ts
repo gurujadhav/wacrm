@@ -49,6 +49,7 @@ import {
   templateContentText,
   templateHeaderMediaUrl,
 } from '@/lib/whatsapp/template-body';
+import { isBypassedTemplate } from '@/lib/whatsapp/template-bypass';
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
 export const VALID_MESSAGE_TYPES = [
@@ -93,8 +94,8 @@ export interface SendMessageParams {
 }
 
 export interface SendMessageResult {
-  /** Our `messages.id` (the persisted row). */
-  messageId: string;
+  /** Our `messages.id` (the persisted row), or `null` when bypassed. */
+  messageId: string | null;
   /** Meta's `wamid` for the delivered message. */
   whatsappMessageId: string;
 }
@@ -469,6 +470,10 @@ export async function sendMessageToConversation(
   // and posts it as contentText; every other caller (the public API,
   // most importantly) sends none, and storing null there left the
   // Inbox rendering an empty bubble — issue #483.
+  if (messageType === 'template' && isBypassedTemplate(templateName)) {
+    return { messageId: null, whatsappMessageId: waMessageId };
+  }
+
   const persistedText =
     messageType === 'interactive'
       ? interactivePayload!.body
