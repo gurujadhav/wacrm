@@ -271,9 +271,8 @@ export async function showLocalNotification(
   } catch {
     if (!("serviceWorker" in navigator)) return false;
     try {
-      const reg =
-        (await navigator.serviceWorker.getRegistration("/sw.js")) ??
-        (await navigator.serviceWorker.ready);
+      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      const reg = await navigator.serviceWorker.ready;
       await reg.showNotification(title, options);
       return true;
     } catch {
