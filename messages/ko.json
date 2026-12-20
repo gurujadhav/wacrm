@@ -2124,7 +2124,7 @@
       "title": "브라우저 알림",
       "description": "다른 페이지를 보고 있어도 새 고객 메시지마다 데스크톱 알림을 받습니다. 이 기기에 저장됩니다.",
       "toggleLabel": "새 고객 메시지 알림 받기",
-      "toggleDesc": "브라우저 탭에 앱이 열려 있는 동안에만 작동합니다.",
+      "toggleDesc": "푸시를 사용할 수 있으면 wacrm이 닫혀 있어도 이 기기로 알림이 옵니다.",
       "statusGranted": "브라우저에서 허용됨.",
       "statusDefault": "켜면 브라우저가 알림 권한을 요청합니다.",
       "statusDenied": "브라우저 설정에서 차단됨",
@@ -2134,6 +2134,11 @@
       "testTitle": "테스트 알림",
       "testBody": "알림이 정상 작동합니다. 새 고객 메시지가 이렇게 표시됩니다.",
       "permissionDeniedToast": "브라우저가 알림을 차단했습니다",
+      "pushPending": "이 브라우저에서 푸시를 켜는 중…",
+      "pushActive": "푸시 켜짐: wacrm 탭을 모두 닫아도 알림이 옵니다.",
+      "pushServerOff": "이 서버에 푸시가 설정되지 않아 wacrm 탭이 열려 있을 때만 알림이 옵니다.",
+      "pushUnsupported": "이 브라우저는 푸시를 받을 수 없어 wacrm 탭이 열려 있을 때만 알림이 옵니다. iPhone 또는 iPad에서는 먼저 wacrm을 홈 화면에 추가하세요.",
+      "pushFailed": "이 브라우저에서 푸시를 켜지 못했습니다. wacrm 탭이 열려 있으면 알림은 계속 옵니다.",
       "labels": {
         "fallbackTitle": "새 메시지",
         "image": "📷 사진",
@@ -3035,6 +3040,10 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "push": {
+      "disabled": "이 서버에 웹 푸시가 설정되어 있지 않습니다.",
+      "invalidSubscription": "잘못된 푸시 구독입니다."
     }
   }
 }

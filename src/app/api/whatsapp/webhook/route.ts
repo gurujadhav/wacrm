@@ -25,6 +25,8 @@ import {
 import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
+import { dispatchInboundPush } from '@/lib/notifications/push-dispatch'
+import type { NotifiableMessage } from '@/lib/notifications/browser-notify'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
@@ -827,6 +829,23 @@ async function processMessage(
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
+
+  // Web Push to every browser of the account's members that turned
+  // notifications on, so the alert arrives with wacrm closed. Early here
+  // (before flows / automations / AI, which can take seconds) so the
+  // alert isn't delayed. Awaited for the same after() reason as the
+  // dispatches below; no-op without VAPID keys and never throws.
+  await dispatchInboundPush(supabaseAdmin(), {
+    accountId,
+    message: {
+      id: insertedRows[0].id,
+      conversation_id: conversation.id,
+      sender_type: 'customer',
+      content_type: contentType as NotifiableMessage['content_type'],
+      content_text: contentText,
+    },
+    contact: contactRecord,
+  })
 
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate

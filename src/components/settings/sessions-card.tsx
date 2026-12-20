@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Loader2, LogOut } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
+import { disableWebPushEverywhere } from '@/lib/notifications/web-push-client';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -35,6 +36,12 @@ export function SessionsCard() {
       // scope: 'global' revokes every refresh token for this user
       // across all devices; the next auth-state change on this tab
       // triggers the usual redirect.
+      // Stop Web Push to every browser of this user while the session
+      // still works; bounded so it can't block the sign-out.
+      await Promise.race([
+        disableWebPushEverywhere(),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
       const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) {
         toast.error(t('signOutFailed', { message: error.message }));

@@ -17,6 +17,7 @@ import {
   viewedConversationFromLocation,
   type NotificationLabels,
 } from "@/lib/notifications/browser-notify";
+import { readWebPushStatus } from "@/lib/notifications/web-push-client";
 
 const serverSnapshot = () => false;
 
@@ -45,8 +46,10 @@ export function useBrowserNotifyPref(): boolean {
  * Own channel name so it coexists with the inbox page's subscription
  * and the sidebar's unread counters.
  *
- * Fires only while a dashboard tab is open — there is no service worker
- * or Web Push here, so a closed browser stays quiet.
+ * Fires only while a dashboard tab is open. When Web Push is active on
+ * this device (see web-push-client.ts) the service worker shows the
+ * alert instead — with the same "visible tab on this conversation"
+ * rule — so this hook stands down to avoid a double alert.
  */
 export function useBrowserNotifications(): void {
   const enabled = useBrowserNotifyPref();
@@ -128,6 +131,7 @@ export function useBrowserNotifications(): void {
           // Re-check every time: the user can revoke permission in the
           // browser without the preference flipping.
           if (getNotificationPermission() !== "granted") return;
+          if (readWebPushStatus() === "active") return;
           const msg = payload.new as Message;
           const shouldNotify = shouldNotifyForMessage(msg, {
             documentVisible: document.visibilityState === "visible",

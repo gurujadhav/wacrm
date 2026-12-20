@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { disableWebPush } from "@/lib/notifications/web-push-client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
@@ -382,6 +383,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = createClient();
+    // Drop this browser's Web Push subscription while the session still
+    // exists, so a signed-out browser stops receiving message previews.
+    // Bounded so a slow network can't block signing out.
+    await Promise.race([
+      disableWebPush(),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

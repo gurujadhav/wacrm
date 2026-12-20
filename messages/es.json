@@ -2124,7 +2124,7 @@
       "title": "Notificaciones del navegador",
       "description": "Recibe una alerta de escritorio por cada nuevo mensaje de cliente, incluso cuando estés en otra página. Se guarda en este dispositivo.",
       "toggleLabel": "Avisarme de nuevos mensajes de clientes",
-      "toggleDesc": "Solo funciona mientras la app esté abierta en una pestaña del navegador.",
+      "toggleDesc": "Las alertas llegan a este dispositivo incluso con wacrm cerrado, donde haya notificaciones push.",
       "statusGranted": "Permitido por tu navegador.",
       "statusDefault": "Al activarlo, tu navegador pedirá permiso.",
       "statusDenied": "Bloqueado en la configuración del navegador",
@@ -2134,6 +2134,11 @@
       "testTitle": "Notificación de prueba",
       "testBody": "Las notificaciones funcionan. Los nuevos mensajes de clientes aparecerán así.",
       "permissionDeniedToast": "Tu navegador bloqueó las notificaciones",
+      "pushPending": "Activando las notificaciones push en este navegador…",
+      "pushActive": "Push activado: las alertas llegan aunque cierres todas las pestañas de wacrm.",
+      "pushServerOff": "Push no está configurado en este servidor, así que las alertas solo llegan con una pestaña de wacrm abierta.",
+      "pushUnsupported": "Este navegador no admite push, así que las alertas solo llegan con una pestaña de wacrm abierta. En iPhone o iPad, primero añade wacrm a tu pantalla de inicio.",
+      "pushFailed": "No se pudo activar push en este navegador. Las alertas siguen llegando con una pestaña de wacrm abierta.",
       "labels": {
         "fallbackTitle": "Nuevo mensaje",
         "image": "📷 Foto",
@@ -3035,6 +3040,10 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "push": {
+      "disabled": "Web Push no está configurado en este servidor.",
+      "invalidSubscription": "Suscripción push no válida."
     }
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { Bell, BellRing, CircleAlert, Loader2 } from 'lucide-react';
+import { Bell, BellRing, CircleAlert, Loader2, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 
@@ -21,6 +21,11 @@ import {
   writeBrowserNotifyPref,
   type BrowserNotifyPermission,
 } from '@/lib/notifications/browser-notify';
+import {
+  readWebPushStatus,
+  subscribeWebPushStatus,
+  type WebPushStatus,
+} from '@/lib/notifications/web-push-client';
 
 // `Notification.permission` has no change event of its own. Re-read it
 // whenever the tab regains focus (the user may have flipped the site
@@ -38,6 +43,19 @@ function subscribePermission(onChange: () => void): () => void {
 }
 
 const serverPermission = (): BrowserNotifyPermission => 'unsupported';
+const serverPushStatus = (): WebPushStatus => 'off';
+
+// Status line for Web Push (alerts with the tab closed). The dashboard's
+// <BrowserNotificationsListener /> does the subscribing whenever the
+// toggle is on; this card only reports the outcome.
+const PUSH_STATUS_KEY: Record<WebPushStatus, string | null> = {
+  off: null,
+  pending: 'pushPending',
+  active: 'pushActive',
+  'server-off': 'pushServerOff',
+  unsupported: 'pushUnsupported',
+  failed: 'pushFailed',
+};
 
 /**
  * "Browser notifications" card — device-scoped opt-in for desktop
@@ -52,6 +70,11 @@ export function BrowserNotificationsCard({ className }: { className?: string }) 
     subscribePermission,
     getNotificationPermission,
     serverPermission,
+  );
+  const pushStatus = useSyncExternalStore(
+    subscribeWebPushStatus,
+    readWebPushStatus,
+    serverPushStatus,
   );
   const [requesting, setRequesting] = useState(false);
 
@@ -141,6 +164,13 @@ export function BrowserNotificationsCard({ className }: { className?: string }) 
             </div>
 
             <p className="text-xs text-muted-foreground">{t(statusKey)}</p>
+
+            {checked && PUSH_STATUS_KEY[pushStatus] && (
+              <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                <Radio className="mt-0.5 size-3.5 shrink-0" />
+                <span>{t(PUSH_STATUS_KEY[pushStatus]!)}</span>
+              </p>
+            )}
 
             {permission === 'denied' && (
               <p className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">

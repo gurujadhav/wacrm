@@ -247,6 +247,14 @@ BEGIN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
   END IF;
 
+  IF to_regclass('public.push_subscriptions') IS NULL THEN
+    RAISE EXCEPTION 'public.push_subscriptions is missing — migration 071 did not apply';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.push_subscriptions'::regclass)
+     OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'push_subscriptions') THEN
+    RAISE EXCEPTION 'push_subscriptions must have RLS on and no policies (server-only) — migration 071';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

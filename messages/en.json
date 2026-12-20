@@ -2124,7 +2124,7 @@
       "title": "Browser notifications",
       "description": "Get a desktop alert for every new customer message, even while you're on another page. Saved to this device.",
       "toggleLabel": "Notify me about new customer messages",
-      "toggleDesc": "Works only while the app is open in a browser tab.",
+      "toggleDesc": "Alerts reach this device even when wacrm is closed, where push is available.",
       "statusGranted": "Allowed by your browser.",
       "statusDefault": "Turning this on will ask your browser for permission.",
       "statusDenied": "Blocked in browser settings",
@@ -2134,6 +2134,11 @@
       "testTitle": "Test notification",
       "testBody": "Notifications are working. New customer messages will show up like this.",
       "permissionDeniedToast": "Your browser blocked notifications",
+      "pushPending": "Turning on push for this browser…",
+      "pushActive": "Push is on: alerts arrive even with every wacrm tab closed.",
+      "pushServerOff": "Push isn't set up on this server, so alerts only arrive while a wacrm tab is open.",
+      "pushUnsupported": "This browser can't receive push, so alerts only arrive while a wacrm tab is open. On iPhone or iPad, add wacrm to your Home Screen first.",
+      "pushFailed": "Couldn't turn on push for this browser. Alerts still arrive while a wacrm tab is open.",
       "labels": {
         "fallbackTitle": "New message",
         "image": "📷 Photo",
@@ -3035,6 +3040,10 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "push": {
+      "disabled": "Web Push is not configured on this server.",
+      "invalidSubscription": "Invalid push subscription."
     }
   }
 }
