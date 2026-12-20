@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
+import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
+import { getMediaUrl, openMediaStream } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { getT } from '@/lib/i18n/translate'
+import { mediaProxyHeaders } from '@/lib/media/proxy-response-headers'
+import { isMetaMediaId } from '@/lib/whatsapp/meta-media-url'
+
+const t = getT('Api')
 
 export async function GET(
   request: Request,
@@ -10,24 +16,26 @@ export async function GET(
   try {
     const { mediaId } = await params
 
-    if (!mediaId) {
+    if (!mediaId || !isMetaMediaId(mediaId)) {
       return NextResponse.json(
-        { error: 'Media ID is required' },
+        { error: t('media.idRequired') },
         { status: 400 }
       )
     }
 
-    const supabase = await createClient()
+    const session = await getSessionUser()
+    if (!session.ok) return session.response
+    const { supabase, user } = session
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
+    const limit = checkRateLimit(`whatsapp-media:${user.id}`, RATE_LIMITS.whatsappMedia)
+    if (!limit.success) return rateLimitResponse(limit)
 
-    if (authError || !user) {
+    // whatsapp_config is per account, not per user.
+    const accountId = await resolveProfileAccountId(supabase, user.id)
+    if (!accountId) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: t('common.profileNotLinked') },
+        { status: 403 },
       )
     }
 
@@ -35,12 +43,12 @@ export async function GET(
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('account_id', accountId)
       .single()
 
     if (configError || !config) {
       return NextResponse.json(
-        { error: 'WhatsApp not configured' },
+        { error: t('common.whatsappNotConfigured') },
         { status: 400 }
       )
     }
@@ -50,23 +58,19 @@ export async function GET(
     // Get the download URL from Meta
     const mediaInfo = await getMediaUrl({ mediaId, accessToken })
 
-    // Download the binary data
-    const { buffer, contentType } = await downloadMedia({
+    const { stream, contentType, contentLength } = await openMediaStream({
       downloadUrl: mediaInfo.url,
       accessToken,
     })
 
-    return new Response(new Uint8Array(buffer), {
-      status: 200,
-      headers: {
-        'Content-Type': contentType || mediaInfo.mimeType || 'application/octet-stream',
-        'Cache-Control': 'public, max-age=86400',
-      },
-    })
+    const headers = new Headers(mediaProxyHeaders(mediaId, contentType || mediaInfo.mimeType))
+    if (contentLength !== null) headers.set('Content-Length', String(contentLength))
+
+    return new Response(stream, { status: 200, headers })
   } catch (error) {
     console.error('Error in WhatsApp media GET:', error)
     return NextResponse.json(
-      { error: 'Failed to fetch media' },
+      { error: t('media.fetchFailed') },
       { status: 500 }
     )
   }

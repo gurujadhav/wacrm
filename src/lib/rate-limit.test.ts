@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetRateLimitForTests,
   checkRateLimit,
+  getClientIp,
   rateLimitResponse,
 } from "./rate-limit";
 
@@ -94,16 +95,116 @@ describe("rateLimitResponse", () => {
 });
 
 describe("RATE_LIMITS presets", () => {
-  it("send and broadcast budgets are independent", async () => {
+  it("send and broadcast are budgeted per minute", async () => {
     __resetRateLimitForTests();
     // Importing here so the presets stay close to their assertions.
     const { RATE_LIMITS } = await import("./rate-limit");
-    expect(RATE_LIMITS.send.limit).toBeGreaterThan(RATE_LIMITS.broadcast.limit);
     expect(RATE_LIMITS.send.windowMs).toBe(60_000);
     expect(RATE_LIMITS.broadcast.windowMs).toBe(60_000);
+  });
+
+  it("the broadcast budget carries a campaign's per-batch call pattern", async () => {
+    __resetRateLimitForTests();
+    const { RATE_LIMITS } = await import("./rate-limit");
+    // A campaign is NOT one call: the wizard posts a batch of 10
+    // recipients roughly every 1–2 s, so it needs ~45+ calls of headroom
+    // per minute. Sized below that, every batch past the cap comes back
+    // 429 and its recipients are written off as failed (issue #472).
+    expect(RATE_LIMITS.broadcast.limit).toBeGreaterThanOrEqual(45);
   });
 });
 
 afterEach(() => {
   __resetRateLimitForTests();
+});
+
+describe("getClientIp", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("https://x.test/api/invitations/t/peek", { headers });
+
+  it("prefers x-real-ip over x-forwarded-for", () => {
+    expect(
+      getClientIp(req({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "1.1.1.1" })),
+    ).toBe("203.0.113.7");
+  });
+
+  it("uses the rightmost x-forwarded-for hop, which the last proxy appended", () => {
+    expect(
+      getClientIp(req({ "x-forwarded-for": "6.6.6.6, 198.51.100.4" })),
+    ).toBe("198.51.100.4");
+  });
+
+  it("cannot be rotated by a client-supplied leftmost entry", () => {
+    const first = getClientIp(req({ "x-forwarded-for": "10.0.0.1, 198.51.100.4" }));
+    const second = getClientIp(req({ "x-forwarded-for": "10.0.0.2, 198.51.100.4" }));
+    expect(first).toBe(second);
+  });
+
+  it("ignores empty hops and blank headers", () => {
+    expect(getClientIp(req({ "x-forwarded-for": "198.51.100.4, " }))).toBe(
+      "198.51.100.4",
+    );
+    expect(getClientIp(req({ "x-real-ip": "  ", "x-forwarded-for": " , " }))).toBe(
+      "unknown",
+    );
+  });
+
+  it("falls back to a constant with no proxy headers", () => {
+    expect(getClientIp(req({}))).toBe("unknown");
+  });
+});
+
+describe("getClientIp with TRUSTED_CLIENT_IP_HEADER", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("https://x.test/api/invitations/t/peek", { headers });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads only cf-connecting-ip when that header is trusted", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "cf-connecting-ip");
+    expect(
+      getClientIp(
+        req({
+          "cf-connecting-ip": "203.0.113.9",
+          "x-real-ip": "6.6.6.6",
+          "x-forwarded-for": "7.7.7.7",
+        }),
+      ),
+    ).toBe("203.0.113.9");
+  });
+
+  it("ignores spoofable headers when the trusted one is missing", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "cf-connecting-ip");
+    expect(
+      getClientIp(req({ "x-real-ip": "6.6.6.6", "x-forwarded-for": "7.7.7.7" })),
+    ).toBe("unknown");
+  });
+
+  it("matches the header name case-insensitively", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", " X-Real-IP ");
+    expect(
+      getClientIp(req({ "x-real-ip": "198.51.100.4", "x-forwarded-for": "7.7.7.7" })),
+    ).toBe("198.51.100.4");
+  });
+
+  it("takes the rightmost x-forwarded-for hop and skips x-real-ip", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "x-forwarded-for");
+    expect(
+      getClientIp(
+        req({ "x-real-ip": "6.6.6.6", "x-forwarded-for": "10.0.0.1, 198.51.100.4" }),
+      ),
+    ).toBe("198.51.100.4");
+  });
+
+  it("fails closed to a constant on a malformed header name", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "x-real-ip, x-forwarded-for");
+    expect(getClientIp(req({ "x-real-ip": "198.51.100.4" }))).toBe("unknown");
+  });
+
+  it("keeps the default lookup when the setting is blank", () => {
+    vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "  ");
+    expect(getClientIp(req({ "x-real-ip": "203.0.113.7" }))).toBe("203.0.113.7");
+  });
 });
