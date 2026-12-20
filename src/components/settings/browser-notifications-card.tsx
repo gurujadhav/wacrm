@@ -18,6 +18,7 @@ import { useBrowserNotifyPref } from '@/hooks/use-browser-notifications';
 import {
   BROWSER_NOTIFY_CHANGE_EVENT,
   getNotificationPermission,
+  showLocalNotification,
   writeBrowserNotifyPref,
   type BrowserNotifyPermission,
 } from '@/lib/notifications/browser-notify';
@@ -107,14 +108,14 @@ export function BrowserNotificationsCard({ className }: { className?: string }) 
     }
   };
 
-  const sendTest = () => {
-    try {
-      new Notification(t('testTitle'), {
-        body: t('testBody'),
-        icon: '/icon',
-        tag: 'wacrm-test-notification',
-      });
-    } catch {
+  const sendTest = async () => {
+    const shown = await showLocalNotification(t('testTitle'), {
+      body: t('testBody'),
+      icon: '/icon-192.png',
+      tag: 'wacrm-test-notification',
+      data: { url: '/inbox' },
+    });
+    if (!shown) {
       toast.error(t('unsupported'));
     }
   };

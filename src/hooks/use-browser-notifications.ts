@@ -13,6 +13,7 @@ import {
   pickContactDisplayName,
   readBrowserNotifyPref,
   shouldNotifyForMessage,
+  showLocalNotification,
   subscribeBrowserNotifyPref,
   viewedConversationFromLocation,
   type NotificationLabels,
@@ -102,23 +103,23 @@ export function useBrowserNotifications(): void {
         labelsRef.current,
       );
 
-      try {
-        const notification = new Notification(title, {
+      const shown = await showLocalNotification(
+        title,
+        {
           body,
           // One alert per conversation: a second message from the same
           // customer replaces the first instead of stacking.
           tag: msg.conversation_id,
-          icon: "/icon",
-        });
-        notification.onclick = () => {
+          icon: "/icon-192.png",
+          data: { url: conversationHref(msg.conversation_id) },
+        },
+        () => {
           window.focus();
           router.push(conversationHref(msg.conversation_id));
-          notification.close();
-        };
-      } catch (err) {
-        // Some browsers throw from the constructor (e.g. Android Chrome
-        // requires a service worker). Non-fatal.
-        console.error("[useBrowserNotifications] failed to show:", err);
+        },
+      );
+      if (!shown) {
+        console.error("[useBrowserNotifications] failed to show notification");
       }
     };
 

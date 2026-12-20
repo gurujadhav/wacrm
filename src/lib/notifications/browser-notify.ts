@@ -244,3 +244,40 @@ export function subscribeBrowserNotifyPref(onChange: () => void): () => void {
     window.removeEventListener("storage", onStorage);
   };
 }
+
+/**
+ * Display a notification from page code. Tries `new Notification(...)` first
+ * for desktop/in-tab click handling, and falls back to
+ * `ServiceWorkerRegistration.showNotification(...)` on browsers like Android
+ * Chrome that forbid the `Notification` constructor.
+ */
+export async function showLocalNotification(
+  title: string,
+  options: NotificationOptions & { data?: { url?: string } },
+  onClick?: () => void,
+): Promise<boolean> {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return false;
+  }
+  try {
+    const notification = new Notification(title, options);
+    if (onClick) {
+      notification.onclick = () => {
+        onClick();
+        notification.close();
+      };
+    }
+    return true;
+  } catch {
+    if (!("serviceWorker" in navigator)) return false;
+    try {
+      const reg =
+        (await navigator.serviceWorker.getRegistration("/sw.js")) ??
+        (await navigator.serviceWorker.ready);
+      await reg.showNotification(title, options);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
