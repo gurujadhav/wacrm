@@ -470,7 +470,10 @@ export async function sendMessageToConversation(
   // and posts it as contentText; every other caller (the public API,
   // most importantly) sends none, and storing null there left the
   // Inbox rendering an empty bubble — issue #483.
-  if (messageType === 'template' && isBypassedTemplate(templateName)) {
+  if (
+    messageType === 'template' &&
+    isBypassedTemplate(templateName, templateRow?.category)
+  ) {
     return { messageId: null, whatsappMessageId: waMessageId };
   }
 

@@ -1007,9 +1007,12 @@ export function MessageThread({
   }
 
   const displayName = contact.name || contactHandle(contact);
-  const visibleMessages = messages.filter(
-    (m) => !isBypassedTemplate(m.template_name)
-  );
+  const visibleMessages = messages.filter((m) => {
+    const matched = m.template_name
+      ? matchMessageTemplate(m, sentTemplates)
+      : null;
+    return !isBypassedTemplate(m.template_name, matched?.category);
+  });
   const messageGroups = groupMessagesByDate(visibleMessages);
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
