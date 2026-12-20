@@ -27,6 +27,7 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  Trash2,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
@@ -38,6 +39,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
 import { MessageActions } from "./message-actions";
@@ -96,6 +107,7 @@ interface MessageThreadProps {
     conversationId: string,
     assignedAgentId: string | null,
   ) => void;
+  onDeleteConversation?: (conversationId: string) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -182,6 +194,7 @@ export function MessageThread({
   onUpdateMessage,
   onStatusChange,
   onAssignChange,
+  onDeleteConversation,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -193,7 +206,10 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user } = useAuth();
+  const { user, isOwner, isAdmin } = useAuth();
+  const canDeleteChat = isOwner || isAdmin;
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingChat, setDeletingChat] = useState(false);
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1188,6 +1204,18 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {canDeleteChat && (
+            <button
+              type="button"
+              onClick={() => setDeleteConfirmOpen(true)}
+              aria-label="Delete chat"
+              title="Delete chat"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1321,6 +1349,48 @@ export function MessageThread({
         onActiveIdChange={handleMediaChange}
         contactLabel={contactDisplayName}
       />
+
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes this conversation and all of its messages. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingChat}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deletingChat}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!conversation || deletingChat) return;
+                setDeletingChat(true);
+                try {
+                  const res = await fetch(`/api/conversations/${conversation.id}`, {
+                    method: "DELETE",
+                  });
+                  const body = await res.json().catch(() => null);
+                  if (!res.ok) {
+                    toast.error(body?.error ?? "Failed to delete chat");
+                    return;
+                  }
+                  setDeleteConfirmOpen(false);
+                  toast.success("Chat deleted");
+                  onDeleteConversation?.(conversation.id);
+                } catch {
+                  toast.error("Failed to delete chat");
+                } finally {
+                  setDeletingChat(false);
+                }
+              }}
+            >
+              {deletingChat ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
