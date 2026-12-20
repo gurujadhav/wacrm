@@ -46,9 +46,10 @@ const t = getT('Validation.templates');
 export interface SendTimeParams {
   /**
    * Values for the body variables, in `extractTemplateVariables` order:
-   * {{1}}, {{2}}, … or named variables sorted by name.
+   * {{1}}, {{2}}, … or named variables sorted by name. A named
+   * template also takes a map of variable key to value.
    */
-  body?: string[];
+  body?: string[] | Record<string, string>;
   /** Value for TEXT-header {{1}}, when the header has a variable. */
   headerText?: string;
   /** Override the template's static media URL for this send. */
@@ -142,7 +143,7 @@ function buildBodyComponent(
 ): MetaSendComponent | null {
   const keys = extractTemplateVariables(template.body_text);
   const varCount = keys.length;
-  const body = params.body ?? [];
+  const body = bodyValuesInKeyOrder(keys, params.body);
   if (varCount === 0 && body.length === 0) return null;
   if (body.length < varCount) {
     throw new Error(
@@ -159,6 +160,28 @@ function buildBodyComponent(
 }
 
 /** A text parameter, carrying `parameter_name` for a NAMED variable. */
+/**
+ * Body values as a positional array in `extractTemplateVariables` order.
+ * An array is used as is. A map (`{ customer_name: 'Guru' }`) is read by
+ * variable key, so API callers can send named values without knowing the
+ * order; a key the map lacks stops the array there, which the caller's
+ * "too few values" check then reports.
+ */
+export function bodyValuesInKeyOrder(
+  keys: string[],
+  body: SendTimeParams['body'],
+): string[] {
+  if (!body) return [];
+  if (Array.isArray(body)) return body;
+  const values: string[] = [];
+  for (const key of keys) {
+    const value = body[key];
+    if (value === undefined || value === null) break;
+    values.push(String(value));
+  }
+  return values;
+}
+
 function textParameter(key: string, text: string): MetaSendParameter {
   return isNamedVariable(key)
     ? { type: 'text', parameter_name: key, text }

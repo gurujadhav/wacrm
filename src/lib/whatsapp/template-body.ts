@@ -22,13 +22,23 @@ import type { MessageTemplate } from '@/types';
 
 /**
  * Substitute `{{1}}`, `{{2}}`… or named `{{customer_name}}` placeholders
- * in a template body; `params` follow `extractTemplateVariables` order.
+ * in a template body; `params` follow `extractTemplateVariables` order,
+ * or are a map of variable key to value.
  * A placeholder with no corresponding param is left as-is rather than
  * blanked, so a caller that under-supplies params gets a visible `{{2}}`
  * instead of a silently truncated sentence.
  */
-export function renderTemplateBody(body: string, params: string[]): string {
+export function renderTemplateBody(
+  body: string,
+  params: string[] | Record<string, string>,
+): string {
   const keys = extractTemplateVariables(body);
+  if (!Array.isArray(params)) {
+    return body.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (match, key: string) => {
+      const value = params[key];
+      return value === undefined || value === null ? match : String(value);
+    });
+  }
   return body.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (match, key: string) => {
     const idx = keys.indexOf(key);
     return (idx >= 0 ? params[idx] : undefined) ?? match;

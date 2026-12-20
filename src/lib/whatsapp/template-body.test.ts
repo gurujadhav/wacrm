@@ -74,6 +74,15 @@ describe('renderTemplateBody', () => {
       'Call on {{service_details}}'
     );
   });
+
+  it('substitutes named placeholders from an object', () => {
+    expect(
+      renderTemplateBody('Hi {{customer_name}}, order *#{{order_id}}*', {
+        customer_name: 'Guru',
+        order_id: 'TSO-456',
+      })
+    ).toBe('Hi Guru, order *#TSO-456*');
+  });
 });
 
 describe('templateBodyParams', () => {

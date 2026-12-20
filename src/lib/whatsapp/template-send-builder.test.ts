@@ -54,6 +54,29 @@ describe('buildSendComponents — body', () => {
       { type: 'body', parameters: [{ type: 'text', text: 'John' }] },
     ]);
   });
+
+  it('supports object mapping for named variables', () => {
+    const components = buildSendComponents(
+      row({
+        body_text: 'Hello {{customer_name}}, order {{order_id}} is ready.',
+      }),
+      {
+        body: {
+          customer_name: 'Guru',
+          order_id: 'TSO-999',
+        },
+      },
+    );
+    expect(components).toEqual([
+      {
+        type: 'body',
+        parameters: [
+          { type: 'text', parameter_name: 'customer_name', text: 'Guru' },
+          { type: 'text', parameter_name: 'order_id', text: 'TSO-999' },
+        ],
+      },
+    ]);
+  });
 });
 
 describe('buildSendComponents — header', () => {
