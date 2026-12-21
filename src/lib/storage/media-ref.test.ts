@@ -4,6 +4,7 @@ import {
   mediaProxyUrl,
   parseMediaObject,
   parseMediaUrl,
+  safeMediaHref,
 } from "./media-ref";
 
 function stable(url: string | null): string | null {
@@ -113,5 +114,28 @@ describe("isSendableMediaUrl", () => {
     expect(isSendableMediaUrl(`/api/media/chat-media/account-${ACCOUNT}/a.png`)).toBe(true);
     expect(isSendableMediaUrl("/api/media/chat-media/nope/a.png")).toBe(false);
     expect(isSendableMediaUrl("ftp://x/a.png")).toBe(false);
+  });
+});
+
+describe("safeMediaHref", () => {
+  it("allows http, https, blob, and /api/ paths", () => {
+    expect(safeMediaHref("https://cdn.example.com/a.pdf")).toBe("https://cdn.example.com/a.pdf");
+    expect(safeMediaHref("http://localhost:3002/file.png")).toBe("http://localhost:3002/file.png");
+    expect(safeMediaHref("blob:https://app.example.com/1234")).toBe("blob:https://app.example.com/1234");
+    expect(safeMediaHref("/api/whatsapp/media/12345")).toBe("/api/whatsapp/media/12345");
+    expect(safeMediaHref(`/api/media/chat-media/account-${ACCOUNT}/a.pdf`)).toBe(
+      `/api/media/chat-media/account-${ACCOUNT}/a.pdf`,
+    );
+  });
+
+  it("blocks javascript:, data:, protocol-relative, and control chars", () => {
+    expect(safeMediaHref("javascript:alert(1)")).toBeNull();
+    expect(safeMediaHref("JAVASCRIPT:alert(1)")).toBeNull();
+    expect(safeMediaHref("data:text/html,<script>alert(1)</script>")).toBeNull();
+    expect(safeMediaHref("//evil.example.com/a.pdf")).toBeNull();
+    expect(safeMediaHref("https://cdn.example.com/a.pdf\n")).toBe("https://cdn.example.com/a.pdf");
+    expect(safeMediaHref("https://cdn.example.com/\x00a.pdf")).toBeNull();
+    expect(safeMediaHref("")).toBeNull();
+    expect(safeMediaHref(null)).toBeNull();
   });
 });

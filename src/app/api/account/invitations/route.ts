@@ -103,12 +103,17 @@ function getBaseUrl(request: Request): string {
     .get("x-forwarded-host")
     ?.split(",")[0]
     ?.trim();
-  const forwardedProto = request.headers
+  const rawForwardedProto = request.headers
     .get("x-forwarded-proto")
     ?.split(",")[0]
-    ?.trim();
+    ?.trim()
+    .toLowerCase();
+  const forwardedProto =
+    rawForwardedProto === "http" || rawForwardedProto === "https"
+      ? rawForwardedProto
+      : "https";
   if (forwardedHost && isHostAllowed(forwardedHost, allowList)) {
-    return `${forwardedProto || "https"}://${forwardedHost}`;
+    return `${forwardedProto}://${forwardedHost}`;
   }
 
   const host = request.headers.get("host")?.trim();

@@ -1,6 +1,7 @@
 import type { Message } from "@/types";
 import { loadMediaBlob, MediaResponseError } from "./blob-cache";
 import { mediaFilename } from "./filename";
+import { safeMediaHref } from "@/lib/storage/media-ref";
 import { getT } from "@/lib/i18n/translate";
 
 const t = getT("LibErrors");
@@ -54,7 +55,9 @@ export async function downloadMediaMessage(message: Message): Promise<void> {
 
 function openInNewTab(url: string): boolean {
   if (typeof document === "undefined") return false;
-  clickAnchor({ href: url, target: "_blank" });
+  const safeHref = safeMediaHref(url);
+  if (!safeHref) return false;
+  clickAnchor({ href: safeHref, target: "_blank" });
   return true;
 }
 

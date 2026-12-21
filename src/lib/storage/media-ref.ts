@@ -96,3 +96,27 @@ export function isSendableMediaUrl(value: string): boolean {
     return false;
   }
 }
+
+/**
+ * Restrict rendered media `<a href>` / navigation targets to safe schemes
+ * (`http:`, `https:`, `blob:`) or same-origin `/api/` paths, blocking
+ * `javascript:`, `data:`, and protocol-relative `//` URLs.
+ */
+export function safeMediaHref(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  if (trimmed.startsWith("/api/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  try {
+    const { protocol } = new URL(trimmed);
+    if (protocol === "https:" || protocol === "http:" || protocol === "blob:") {
+      return trimmed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

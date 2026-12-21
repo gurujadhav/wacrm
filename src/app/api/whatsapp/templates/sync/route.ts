@@ -173,7 +173,11 @@ export async function POST() {
         paging?: { next?: string }
       } = await metaRes.json()
       if (metaBody.data) metaTemplates.push(...metaBody.data)
-      nextUrl = metaBody.paging?.next ?? null
+      const candidateNext = metaBody.paging?.next ?? null
+      nextUrl =
+        candidateNext && candidateNext.startsWith('https://graph.facebook.com/')
+          ? candidateNext
+          : null
     }
 
     let inserted = 0

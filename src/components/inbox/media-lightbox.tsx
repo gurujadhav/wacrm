@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { useMediaBlobUrl } from "@/hooks/use-media-blob-url";
 import { downloadMediaMessage } from "@/lib/media/download";
+import { safeMediaHref } from "@/lib/storage/media-ref";
 import { galleryIndexOf, type MediaGalleryItem } from "@/lib/media/gallery";
 
 /**
@@ -149,16 +150,18 @@ export function MediaLightbox({
                 onClick={toggleZoom}
               />
             )}
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("openOriginal")}
-              title={t("openOriginal")}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ExternalLink className="h-4 w-4" />
-            </a>
+            {safeMediaHref(item.url) ? (
+              <a
+                href={safeMediaHref(item.url)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("openOriginal")}
+                title={t("openOriginal")}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            ) : null}
             <ToolbarButton
               icon={Download}
               label={t("download")}

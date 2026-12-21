@@ -33,6 +33,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { safeMediaHref } from "@/lib/storage/media-ref";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -982,7 +983,7 @@ function SendMediaForm({
           <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs">
             <Paperclip className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
             <a
-              href={cfg.media_url}
+              href={safeMediaHref(cfg.media_url) ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
               className="min-w-0 flex-1 truncate text-foreground hover:text-cyan-300"
