@@ -108,6 +108,19 @@ describe('templateBodyParams', () => {
   it('drops non-string entries from the structured body', () => {
     expect(templateBodyParams([], { body: ['ok', 7, null] })).toEqual(['ok']);
   });
+
+  it('keeps a named body map so each variable is filled by name', () => {
+    const named = templateBodyParams(null, {
+      body: { customer_name: 'Asha', order_id: 'TSO-1', amount: 500 },
+    });
+    expect(named).toEqual({ customer_name: 'Asha', order_id: 'TSO-1', amount: '500' });
+    expect(
+      templateContentText(
+        row({ body_text: 'Hi {{customer_name}}, order {{order_id}} paid {{amount}}' }),
+        named
+      )
+    ).toBe('Hi Asha, order TSO-1 paid 500');
+  });
 });
 
 describe('resolveTemplateRow', () => {

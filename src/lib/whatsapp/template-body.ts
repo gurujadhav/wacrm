@@ -54,15 +54,27 @@ export function renderTemplateBody(
 export function templateBodyParams(
   templateParams?: string[] | null,
   templateMessageParams?: unknown
-): string[] {
-  const structured =
-    templateMessageParams &&
-    typeof templateMessageParams === 'object' &&
-    Array.isArray((templateMessageParams as { body?: unknown }).body)
-      ? ((templateMessageParams as { body: unknown[] }).body.filter(
-          (v): v is string => typeof v === 'string'
-        ) as string[])
-      : null;
+): string[] | Record<string, string> {
+  const body =
+    templateMessageParams && typeof templateMessageParams === 'object'
+      ? (templateMessageParams as { body?: unknown }).body
+      : undefined;
+
+  // Named form: `{ body: { customer_name: '…', … } }`. Kept as a map so
+  // renderTemplateBody fills each variable by name, not by position.
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    const named: Record<string, string> = {};
+    for (const [key, value] of Object.entries(body)) {
+      if (typeof value === 'string' || typeof value === 'number') {
+        named[key] = String(value);
+      }
+    }
+    if (Object.keys(named).length > 0) return named;
+  }
+
+  const structured = Array.isArray(body)
+    ? (body.filter((v): v is string => typeof v === 'string') as string[])
+    : null;
 
   if (structured && structured.length > 0) return structured;
   return Array.isArray(templateParams) ? templateParams : [];
@@ -175,7 +187,7 @@ export async function resolveTemplateRow(
  */
 export function templateContentText(
   row: MessageTemplate | null,
-  params: string[],
+  params: string[] | Record<string, string>,
   callerText?: string | null
 ): string | null {
   if (callerText) return callerText;
