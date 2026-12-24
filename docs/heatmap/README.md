@@ -1,4 +1,6 @@
 # wacrm-new heatmap
+> Updated 2026-12-24 on branch `local` (BUILD-HC1): added public `GET /api/health/public` (`src/app/api/health/public/route.ts`; `src/lib/health/public.ts`, `src/lib/health/meta.ts`): ok/down checks for db, redis, queue, meta; no sign-in, 30 s cache, 60/min per IP, CORS for the stats host. `src/middleware.ts` skips Supabase Auth for this path.
+
 > Indexed from branch `local` at commit `32c38fd` (2026-10-12), on 2026-12-12. If the repo's HEAD has moved on, check `git log 32c38fd..HEAD --stat` and refresh the changed parts.
 
 **Keep this current:** when you add, change or remove a function, route, table, env var or cross-repo call, update this file and `graph.json` in the same commit.
@@ -362,6 +364,11 @@ Total: 83 method+path pairs in 55 route files.
 | `/settings` | `src/app/(dashboard)/settings/page.tsx` |
 | `/join/[token]` | `src/app/join/[token]/page.tsx` |
 | `/` | `src/app/page.tsx` |
+
+### Public health (status page)
+| Method | Path | File | What it does |
+|---|---|---|---|
+| GET | `/api/health/public` | `src/app/api/health/public/route.ts` | Public ok/degraded/down report, no sign-in (`docs/testing/features/api/health-public.md`) |
 
 ## Database
 Supabase Postgres 17 (`supabase/config.toml`), accessed with `@supabase/supabase-js` / `@supabase/ssr` (no ORM). Schema source of truth: `supabase/migrations/001_initial_schema.sql` .. `046_ai_openai_compatible.sql`. `supabase/full_schema.sql` is a concatenation of migrations **001-042 only** (043-046 are not in it). Extensions: `uuid-ossp`, `vector` (pgvector). Row level security on every table; migration 017 added `account_id` tenancy to most tables (older rows also keep `user_id` as author). Storage buckets: `avatars` (008), `flow-media` (016), `chat-media` (023/039); 043 makes reads member-scoped. Server code that bypasses RLS uses the service-role client and must filter by `account_id`.

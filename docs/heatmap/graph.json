@@ -3267,6 +3267,27 @@
    "name": "cron flows",
    "path": "src/app/api/flows/cron/route.ts",
    "description": "HTTP cron endpoint; sweeps stale flow runs"
+  },
+  {
+   "id": "wacrm-new:route:GET /api/health/public",
+   "type": "route",
+   "name": "GET /api/health/public",
+   "path": "src/app/api/health/public/route.ts",
+   "description": "[public] ok/degraded/down health report for the status page: db, redis, queue, meta; 30 s cache, 60/min per IP"
+  },
+  {
+   "id": "wacrm-new:file:src/lib/health/public.ts",
+   "type": "file",
+   "name": "src/lib/health/public.ts",
+   "path": "src/lib/health/public.ts",
+   "description": "Shared public health handler: 2 s check timeout, 30 s cache, per-IP limit, stats CORS"
+  },
+  {
+   "id": "wacrm-new:file:src/lib/health/meta.ts",
+   "type": "file",
+   "name": "src/lib/health/meta.ts",
+   "path": "src/lib/health/meta.ts",
+   "description": "Meta Graph API reachability with configured WhatsApp credentials; ok/down only"
   }
  ],
  "edges": [
@@ -10601,6 +10622,27 @@
    "path": "tests/forge-auth/hermetic/byok-messaging.test.ts",
    "via": "WACRM_API_URL",
    "description": "forge-auth tests stub the wacrm HTTP API"
+  },
+  {
+   "from": "wacrm-new:route:GET /api/health/public",
+   "to": "wacrm-new:file:src/lib/health/public.ts",
+   "type": "imports",
+   "path": "src/app/api/health/public/route.ts",
+   "via": null
+  },
+  {
+   "from": "wacrm-new:route:GET /api/health/public",
+   "to": "wacrm-new:file:src/lib/health/meta.ts",
+   "type": "imports",
+   "path": "src/app/api/health/public/route.ts",
+   "via": null
+  },
+  {
+   "from": "wacrm-new:file:src/lib/health/meta.ts",
+   "to": "external:whatsapp-cloud-api",
+   "type": "external_service",
+   "path": "src/lib/health/meta.ts",
+   "via": "Graph API phone-number lookup"
   }
  ]
 }
